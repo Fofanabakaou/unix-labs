@@ -1,0 +1,26 @@
+services:
+  # Брокер сообщений: очередь задач и хранилище результатов
+  redis:
+    image: redis:7-alpine
+
+  # Управляющий контейнер: HTTP API, ставит задачи в очередь
+  api:
+    build: .
+    command: ["python", "api.py"]
+    environment:
+      REDIS_HOST: redis
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+
+  # Рабочие: тиражируемые реплики из общего образа
+  worker:
+    build: .
+    command: ["python", "worker.py"]
+    environment:
+      REDIS_HOST: redis
+    depends_on:
+      - redis
+    deploy:
+      replicas: 3
